@@ -1,0 +1,12 @@
+/** Sends JSON (or a form) to our own server. Throws an Error whose message can be shown as it is. */
+export async function send<T = Record<string, unknown>>(path: string, body: unknown = {}, method = "POST"): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, body instanceof FormData ? { method, body } : method === "GET" ? {} : { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new Error("We could not reach the server. Check your connection and try again.");
+  }
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(out?.error ?? out?.message ?? "That did not work. Please try again."), { code: out?.code });
+  return out as T;
+}

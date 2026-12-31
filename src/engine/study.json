@@ -1,0 +1,50 @@
+{
+  "cases": 200,
+  "limit": 10,
+  "ways": {
+    "average": {
+      "over": 198,
+      "median": 33,
+      "worst": 41.5,
+      "hours": 4582
+    },
+    "same": {
+      "over": 193,
+      "median": 26.7,
+      "worst": 39.1,
+      "hours": 4974
+    },
+    "peak": {
+      "over": 0,
+      "median": 0.2,
+      "worst": 5.7,
+      "hours": 10752
+    },
+    "one": {
+      "over": 164,
+      "median": 18.9,
+      "worst": 423.4,
+      "hours": 3813
+    },
+    "three": {
+      "over": 94,
+      "median": 7.3,
+      "worst": 286.3,
+      "hours": 4217
+    },
+    "ours": {
+      "over": 46,
+      "median": 7.5,
+      "worst": 18.6,
+      "hours": 4828
+    }
+  },
+  "events": {
+    "count": 60,
+    "ours": 9854,
+    "peak": 13120,
+    "least": 0.10681818181818181,
+    "median": 0.21853146853146854,
+    "most": 0.37615207373271886
+  }
+}
