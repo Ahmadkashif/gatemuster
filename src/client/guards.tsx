@@ -9,7 +9,7 @@ import { readList } from "./paste";
 import { send } from "./send";
 
 const EMPTY: GuardFacts = { name: "", phone: "", email: "", lead: false, trained: false, licenseEnds: null };
-type Link = { url: string; expiresAt: string; openedAt: string | null } | null;
+type Link = { url: string; until: string; opened: string | null } | null;
 export function Guards({ guards, links, today, soon }: { guards: Guard[]; links: Record<string, Link>; today: string; soon: string }) {
   const router = useRouter(), [open, setOpen] = useState<Guard | "new" | "paste" | null>(guards.length ? null : null), [find, setFind] = useState("");
   const list = guards.filter((g) => g.name.toLowerCase().includes(find.toLowerCase())), close = () => { setOpen(null); router.refresh(); };

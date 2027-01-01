@@ -1,10 +1,11 @@
 import { db } from "../server/db.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { setZone, zoneOf } from "../server/zone.ts";
 import { type Event, FIGURES, type Rates, START, type Venue, VENUES } from "../engine/index.ts";
 import { fill, warnings } from "./roster.ts";
 import { absolute, addDays, answerKey, type Busy, clockAt, type Doc, findingsOf, type Frozen, type Guard, planOf, shiftsOf } from "./view.ts";
 
-const TZ = "America/New_York", MANAGER = "Renee Alcott";
+const MANAGER = "Renee Alcott";
 const NAMES = "Adaeze Obi,Andre Fulton,Bianca Russo,Calvin Moss,Carmen Delgado,Curtis Hale,Dale Whitcomb,Deshawn Price,Elena Marsh,Farid Nasser,Gloria Tate,Hank Ostrowski,Imani Brooks,Jonah Pike,Kayla Benton,Lamar Quigley,Lucia Ferro,Marcus Vane,Mei Tanaka,Nate Colburn,Nora Whelan,Omar Siddiq,Paula Greer,Quentin Shaw,Rashad Moore,Rosa Trevino,Sam Lindqvist,Tasha Boyd,Theo Mercer,Tina Kowal,Umar Diallo,Vera Stokes,Walt Finney,Wendy Cho,Xavier Leon,Yolanda Pratt,Zeke Harmon,Aisha Grant,Boris Malik,Connie Webb,Dmitri Vale,Esther Lund".split(",");
 export const RATES: Rates = { pay: { guard: 1950, lead: 2600 }, bill: { guard: 3450, lead: 4600 }, onTop: 14, extras: [] };
 const ORDERS = {
@@ -16,7 +17,8 @@ const ORDERS = {
 /** Fills a sample workspace: a company, its guards, and events in every state. Every name is made up. */
 export function seedSample({ id, data }: { id: string; data: Scoped }) {
   db().prepare("update organization set name = ? where id = ?").run("Harbor & Elm Event Security", id);
-  data.insert("company", { tz: TZ, phone: "555-0142", rates: RATES, figures: FIGURES });
+  const TZ = zoneOf({ id }).zone; setZone({ id }, TZ);
+  data.update("company", data.list<{ id: string }>("company")[0].id, { phone: "555-0142", rates: RATES, figures: FIGURES });
   const now = clockAt(TZ), today = now.date;
   const guards: Guard[] = NAMES.map((name, i) => {
     const g = { name, phone: `555-01${String(i + 10).padStart(2, "0")}`, email: i % 4 === 3 ? "" : `${name.split(" ")[0].toLowerCase()}@example.com`, lead: i % 7 === 0, trained: i % 5 < 3 };
