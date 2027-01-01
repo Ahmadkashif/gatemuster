@@ -1,11 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { product } from "@config";
 import { Do } from "@/client/account-forms";
 import { Menu } from "@/client/menu";
 import { pageWorkspace } from "@/server/page";
 import { standing } from "@/server/plans";
 import { dayOf } from "@/server/zone";
 import "./app.css";
+
+/** The name under the icon on a home screen. Only here: in the root layout it would also be in the source of a private link. */
+export const metadata = { appleWebApp: { title: product.name } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const ws = await pageWorkspace();

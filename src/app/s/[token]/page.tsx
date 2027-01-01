@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
 import { Answer } from "@/client/answer";
 import { Ground } from "@/client/ground";
+import { quiet } from "@/client/quiet";
 import { clock } from "@/engine";
 import { guardShifts } from "@/product/events";
 import { dateText, span } from "@/product/view";
@@ -8,7 +8,7 @@ import { pageShare } from "@/server/page";
 import { scoped } from "@/server/scoped";
 import "./mine.css";
 
-export const metadata: Metadata = { title: "Your shifts", robots: "noindex" };
+export const metadata = quiet("Your shifts");
 
 export default async function Page({ params }: PageProps<"/s/[token]">) {
   const { token } = await params;
