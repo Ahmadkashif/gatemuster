@@ -1,6 +1,6 @@
 import { db } from "../server/db.ts";
 import type { Scoped } from "../server/scoped.ts";
-import { setZone, zoneOf } from "../server/zone.ts";
+import { dayOf, setZone, zoneOf } from "../server/zone.ts";
 import { type Event, FIGURES, type Rates, START, type Venue, VENUES } from "../engine/index.ts";
 import { fill, warnings } from "./roster.ts";
 import { absolute, addDays, answerKey, type Busy, clockAt, type Doc, findingsOf, type Frozen, type Guard, planOf, shiftsOf } from "./view.ts";
@@ -35,10 +35,10 @@ export function seedSample({ id, data }: { id: string; data: Scoped }) {
     const row = data.insert<{ id: string }>("event", { name: doc.name, date, status: doc.status, doc, created_at: at(0) });
     log(at(0), "event.added", doc.name);
     const people = Object.fromEntries(Object.values(doc.roster).map((g) => [g, guards.find((x) => x.id === g)!.name])), state = { doc, plan, people } satisfies Frozen;
-    if (upTo !== "bid") { const reason = found.length ? "Agreed with the client. They open the side gate early." : ""; data.insert("approval", { event_id: row.id, kind: "plan", number: 1, by_name: MANAGER, reason, findings: found, state, created_at: at(40) }); log(at(40), "plan.approved", `${doc.name}, plan 1`, reason || null); }
+    if (upTo !== "bid") { const reason = found.length ? "Agreed with the client. They open the side gate early." : ""; data.insert("approval", { event_id: row.id, kind: "plan", number: 1, by_name: MANAGER, reason, findings: found, state, day: dayOf({ id }, at(40)), created_at: at(40) }); log(at(40), "plan.approved", `${doc.name}, plan 1`, reason || null); }
     if (upTo === "roster") {
       const w = warnings(doc, plan, guards, []).map((x) => ({ kind: "figure", text: x.text })), reason = w.length ? "Two more people come from our partner company." : "";
-      data.insert("approval", { event_id: row.id, kind: "roster", number: 1, by_name: MANAGER, reason, findings: w, state, created_at: at(90) }); log(at(90), "roster.sent", `${doc.name}, roster 1`, reason || null);
+      data.insert("approval", { event_id: row.id, kind: "roster", number: 1, by_name: MANAGER, reason, findings: w, state, day: dayOf({ id }, at(90)), created_at: at(90) }); log(at(90), "roster.sent", `${doc.name}, roster 1`, reason || null);
       guards.forEach((g, i) => { if (shiftsOf(state, g.id).length && i % 6 !== 5) g.answers = { ...g.answers, [row.id]: { key: answerKey(state, g.id), ok: true, at: at(200 + i) } }; });
     }
     return { id: row.id, doc, plan };

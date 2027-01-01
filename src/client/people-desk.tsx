@@ -3,11 +3,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { clock, type Shift } from "@/engine";
 import { problems, warnings, messageFor } from "@/product/roster";
-import { answerKey, type Busy, dateText, type EventView, type Guard, planOf, plural, postName, shiftName, span, stamp } from "@/product/view";
+import { answerKey, type Busy, dateText, type EventView, type Guard, planOf, plural, postName, shiftName, span } from "@/product/view";
 import { Copy, Tick, useEvent } from "./bits";
 import { EventHead } from "./event-head";
 
-export function PeopleDesk({ first, guards, busy, tz, company, sample }: { first: EventView; guards: Guard[]; busy: Busy[]; tz: string; company: string; sample: boolean }) {
+export function PeopleDesk({ first, guards, busy, company, sample }: { first: EventView; guards: Guard[]; busy: Busy[]; company: string; sample: boolean }) {
   const desk = useEvent(first), { view: v } = desk, d = v.doc, p = planOf(d), all = warnings(d, p, guards, busy), [reason, setReason] = useState(""), [email, setEmail] = useState(!sample), [only, setOnly] = useState(false);
   const name = (id: string) => guards.find((g) => g.id === id)?.name ?? "Removed", n = p.to - p.from, key = new Map<string, string>(), file = (as: string) => `/api/events/${v.id}/file?as=${as}`;
   const answer = (g: string) => { const said = guards.find((x) => x.id === g)?.answers[v.id]; if (!said) return null; if (!key.has(g)) key.set(g, answerKey({ doc: d, plan: p }, g)); return said.key === key.get(g) ? said.ok : null; };
@@ -40,7 +40,7 @@ export function PeopleDesk({ first, guards, busy, tz, company, sample }: { first
         </section>
         <aside className="send" aria-labelledby="send">
           <h2 id="send">{v.sentSame ? "The guards have this roster" : "Send it to the guards"}</h2>
-          {v.sent && <p>Roster {v.sent.number}, sent by {v.sent.by} on {stamp(v.sent.at, tz)}.{v.sent.reason && <> Reason: {v.sent.reason}</>}</p>}
+          {v.sent && <p>Roster {v.sent.number}, sent by {v.sent.by} on {dateText(v.sent.on)}.{v.sent.reason && <> Reason: {v.sent.reason}</>}</p>}
           {v.sent && !v.sentSame && <p className="note">You have changed it since. Their pages still show roster {v.sent.number}.</p>}
           {all.filter((w) => !w.shift).map((w) => <p key={w.text} className="warn">{w.text}</p>)}
           {!v.sentSame && (!v.same ? <p>First somebody approves the plan. <Link href={`/app/events/${v.id}#approve`}>Go to the plan</Link></p> : d.status !== "won" ? <p>First mark this job as won, at the top of the page.</p> : (

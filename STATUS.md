@@ -20,12 +20,14 @@ The criteria are in `docs/PRODUCT.md`. "Journey" is `tests/e2e/journey.spec.ts`,
 | 10 | A guard's link shows only their own posts, ends, and can be switched off | `tests/api/share.test.ts`; journey |
 | 11 | Check-in and notes are kept with name and time | `tests/api/events.test.ts`; journey |
 | 12 | Companies can't see each other | `tests/api/isolation.test.ts` |
+| 13 | Once a plan is approved, only an owner can remove the event with its approvals and log | `tests/api/finished.test.ts`; the journey "invite a colleague" |
+| 14 | A new time zone leaves the day of an approval or a sent roster alone | `tests/api/today.test.ts` |
 
 ## Checks
 
 All run on 2026-12-31 from a clean copy without `node_modules`, except Lighthouse and the walk.
 
-- `npm test`: 13 engine tests and 85 unit and API tests pass (January 1, 2027).
+- `npm test`: 13 engine tests and 88 unit and API tests pass (January 1, 2027).
 - `npm run test:e2e`: 12 of 12 pass (6 journeys at two sizes, axe WCAG 2.1 AA, no page wider than the screen).
 - `npm run typecheck` and `npm run build` pass. `npm audit` finds 0 known vulnerabilities.
 - `docker compose up`: builds, becomes healthy, opens the home page and the sample, and makes the crew sheet as a PDF.

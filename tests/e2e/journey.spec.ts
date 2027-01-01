@@ -93,7 +93,7 @@ test.describe("one event from the call to the log", () => {
     await expect(page.getByText("First somebody approves the plan.")).toBeVisible(); await checkPage(page);
     await page.getByRole("link", { name: "Go to the plan" }).click();
     await page.getByRole("button", { name: "Approve plan 1" }).click();
-    await expect(page.getByText(/^Plan 1, approved by Owner/)).toBeVisible();
+    await expect(page.getByText(/^Plan 1, approved by Owner on \w+day, \w+ \d+, \d{4}\./)).toBeVisible();
     await page.getByRole("combobox", { name: "This job is" }).selectOption({ label: "Won" });
     await tab(page, "People");
     const why = page.getByLabel(/^Why you send it/);
@@ -166,6 +166,9 @@ test.describe("one event from the call to the log", () => {
 
 test("invite a colleague, reset the password, export and delete", async ({ page, browser }) => {
   const email = await signUp(page), guest = newEmail("guest");
+  await newEvent(page, "Town parade", 1500, null);
+  await page.getByRole("button", { name: "Approve plan 1" }).click();
+  await expect(page.getByRole("button", { name: "Approve plan 1" })).toHaveCount(0);
   await page.goto("/app/settings");
   await page.getByLabel("Email of the person to invite").fill(guest);
   await page.getByRole("button", { name: "Invite", exact: true }).click();
@@ -175,6 +178,9 @@ test("invite a colleague, reset the password, export and delete", async ({ page,
   await theirs.getByLabel("Your name").fill("Guest"); await theirs.getByLabel("Password").fill(password);
   await theirs.getByRole("button", { name: "Create account and join" }).click();
   await theirs.waitForURL("**/app");
+  await theirs.getByRole("button", { name: "More for Town parade" }).click();
+  await expect(dialog(theirs).getByText(/This event had an approved plan\. Only an owner can remove it\. Ask /)).toBeVisible();
+  await expect(dialog(theirs).getByRole("button", { name: "Remove this event" })).toHaveCount(0); await checkPage(theirs);
   await theirs.goto("/app/settings");
   await expect(theirs.getByRole("button", { name: "Delete workspace" })).toHaveCount(0);
   await other.close();
