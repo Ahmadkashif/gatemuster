@@ -6,7 +6,7 @@ import { Oops } from "../server/errors.ts";
 import { csv } from "../server/export.ts";
 import { dateText, type Doc, hours, money, postName, shiftName, span } from "./view.ts";
 
-export type Paper = { company: string; phone: string; doc: Doc; plan: Plan; approved: { number: number; by: string; at: string } | null; people: Record<string, string> };
+export type Paper = { company: string; phone: string; doc: Doc; plan: Plan; /** `on` is the day where the company is. */ approved: { number: number; by: string; on: string } | null; people: Record<string, string> };
 const font = (name: string) => readFileSync(join(/* turbopackIgnore: true */ process.cwd(), "src/product/fonts", `GatemusterSheet-${name}.ttf`));
 const BOM = "\ufeff"; // makes Excel read accents correctly
 const ROLE = { guard: "Guard", lead: "Supervisor" } as const;
@@ -103,7 +103,7 @@ export function proposalPdf(x: Paper): Promise<Uint8Array<ArrayBuffer>> {
       if (rule.trained) d.text(`For this event: ${rule.trained} trained crowd managers on duty from the doors to the end.`); if (rule.guards) d.text(`For this event: at least ${rule.guards} guards.`); if (!rule.trained && !rule.guards) d.text("For this event the text above asks for no set number."); d.moveDown(0.3).text(rule.place.ask); }
     else d.text("We have not looked up the rules of this place. Please confirm with the fire official what they ask for.");
     d.moveDown(0.4).text("Reasons that are not marked as a rule are planning figures. The fire or police official may ask for more. This is a staffing plan for the numbers above. If the crowd, the times or the site change, the plan has to change too.");
-    if (x.approved) d.moveDown(0.6).font("b").text(`Plan ${x.approved.number}, approved by ${x.approved.by} on ${dateText(x.approved.at.slice(0, 10))}.`);
+    if (x.approved) d.moveDown(0.6).font("b").text(`Plan ${x.approved.number}, approved by ${x.approved.by} on ${dateText(x.approved.on)}.`);
   }, text(x));
 }
 /** For the supervisor's clipboard: the site, who stands where and when, and the orders. */

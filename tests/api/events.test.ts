@@ -6,6 +6,7 @@ import type { EventView, Guard } from "@/product/view";
 import { planOf } from "@/product/view";
 import { db } from "@/server/db";
 import { scoped } from "@/server/scoped";
+import { today } from "@/server/zone";
 import { change, crew, day, facts, newEvent, rates, sentEvent } from "./event";
 import { Browser, lastMail, type Person, signUp, upload } from "./helpers";
 
@@ -86,7 +87,7 @@ test("check-in opens before the event, is kept with name and time, and a wrong l
   expect((await p.post(`/api/events/${id}/night`, { kind: "in", shift })).status).toBe(409);
   // The event is now.
   const a = db().prepare("select id, state from approval where event_id = ? and kind = 'roster'").get(id) as { id: string; state: string }, f = JSON.parse(a.state);
-  f.doc.date = new Date().toISOString().slice(0, 10); f.plan.from = -100; f.plan.to = 200;
+  f.doc.date = today({ id: p.ws }); f.plan.from = -100; f.plan.to = 200;
   db().prepare("update approval set state = ? where id = ?").run(JSON.stringify(f), a.id);
   await p.ok("POST", `/api/events/${id}/night`, { kind: "in", shift });
   await p.ok("POST", `/api/events/${id}/night`, { kind: "move", shift, post: "gate:front", text: "Line is long" });
