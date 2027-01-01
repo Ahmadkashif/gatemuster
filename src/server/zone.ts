@@ -18,7 +18,14 @@ export function zoneOf(ws: In): { zone: string; known: boolean } {
   const r = db().prepare("select tz from company where workspace_id = ?").get(ws.id) as { tz: string } | undefined;
   return { zone: r?.tz ?? DEFAULT_ZONE, known: !!r };
 }
+/** Call this before the zone changes: approvals from before we saved the day keep the one they show now. */
+export function keepDays(ws: In, next: string) {
+  if (next === zoneOf(ws).zone) return;
+  const save = db().prepare("update approval set day = ? where id = ?");
+  for (const a of db().prepare("select id, created_at from approval where workspace_id = ? and day is null").all(ws.id) as { id: string; created_at: string }[]) save.run(dayOf(ws, a.created_at), a.id);
+}
 export function setZone(ws: In, tz: string) {
+  keepDays(ws, tz);
   const data = scoped(ws.id), [r] = data.list<{ id: string }>("company");
   if (r) data.update("company", r.id, { tz }); else data.insert("company", { tz, figures: JSON.stringify(FIGURES) });
 }

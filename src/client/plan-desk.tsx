@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { clock, type Event, type Plan, type Post, ruleFor, SEARCH, SHAPES } from "@/engine";
-import { type Doc, type EventView, findingsOf, hours, planOf, plural, type Scene, sceneOf, slotText, span, stamp } from "@/product/view";
+import { dateText, type Doc, type EventView, findingsOf, hours, planOf, plural, type Scene, sceneOf, slotText, span } from "@/product/view";
 import { type Desk, Num, pictureOf, Sheet, Text, Time, useEvent } from "./bits";
 import { EventHead } from "./event-head";
 import { FactsFields, FiguresFields, RuleNote, useDraft } from "./facts";
@@ -30,7 +30,7 @@ export function Clock({ plan: p, slot, set, now }: { plan: Plan; slot: number; s
   );
 }
 
-export function PlanDesk({ first, tz }: { first: EventView; tz: string }) {
+export function PlanDesk({ first }: { first: EventView }) {
   const desk = useEvent(first), { view: v } = desk, d = v.doc, p = planOf(d), [at, setSlot] = useState(() => firstLook(p, d.facts.doors)), slot = Math.max(p.from, Math.min(p.to - 1, at));
   const [box, setBox] = useState<"facts" | "figures" | "own" | null>(null), [open, setOpen] = useState<string | null>(null);
   const scene = sceneOf(p, slot, d.facts), rule = ruleFor(d.facts, d.venue), post = p.posts.find((x) => x.id === open), max = Math.max(1, ...p.posts.flatMap((x) => x.need));
@@ -52,7 +52,7 @@ export function PlanDesk({ first, tz }: { first: EventView; tz: string }) {
           <button type="button" className="quiet" onClick={() => setBox("figures")}>Change the planning figures</button>
           <RuleNote facts={e} trained={p.trained} guards={rule?.guards ?? null} />
         </section>
-        <Approve desk={desk} plan={p} tz={tz} />
+        <Approve desk={desk} plan={p} />
       </div>
       {box === "facts" && <Facts desk={desk} close={() => setBox(null)} />}
       {box === "figures" && <FiguresSheet desk={desk} close={() => setBox(null)} />}
@@ -107,13 +107,13 @@ function PostSheet({ desk, plan: p, post, slot, close }: { desk: Desk; plan: Pla
     </Sheet>
   );
 }
-function Approve({ desk, plan: p, tz }: { desk: Desk; plan: Plan; tz: string }) {
+function Approve({ desk, plan: p }: { desk: Desk; plan: Plan }) {
   const { view: v, busy } = desk, found = findingsOf(v.doc, p), [reason, setReason] = useState(""), a = v.approved;
   return (
     <section className="approve" aria-labelledby="approve">
       <h2 id="approve">{v.same ? "Approved" : "Approve this plan"}</h2>
       {found.length > 0 && <ul className="findings">{found.map((f) => <li key={f.text} className={f.kind}><span className={MARK[f.kind][0]}>{MARK[f.kind][1]}</span> {f.text}</li>)}</ul>}
-      {v.same && a ? <p>Plan {a.number}, approved by {a.by} on {stamp(a.at, tz)}.{a.reason && <> Reason: {a.reason}</>}</p> : (
+      {v.same && a ? <p>Plan {a.number}, approved by {a.by} on {dateText(a.on)}.{a.reason && <> Reason: {a.reason}</>}</p> : (
         <form className="stack" onSubmit={async (e) => { e.preventDefault(); if (!(await desk.post({ ask: "approve", reason }))) setReason(""); }}>
           <p>{a ? `The plan has changed since ${a.by} approved plan ${a.number}.` : "Nobody has approved this plan yet."} Your name and the time are kept with it. The count is a start: you know the site, and you decide.</p>
           {found.length > 0 && <label className="field"><span>Why you approve it with {plural(found.length, "open point")}</span><textarea rows={2} maxLength={500} required value={reason} onChange={(e) => setReason(e.target.value)} /></label>}

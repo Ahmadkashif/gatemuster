@@ -13,7 +13,7 @@ export type Doc = {
   loose: string[];
 };
 export type Guard = { id: string; name: string; phone: string; email: string; lead: boolean; trained: boolean; licenseEnds: string | null; /** By event. An answer counts while the person's own shifts stay as they were. */ answers: Record<string, { key: string; ok: boolean; at: string }> };
-export type Approval = { id: string; kind: "plan" | "roster"; number: number; by: string; at: string; reason: string; findings: Finding[] };
+export type Approval = { id: string; kind: "plan" | "roster"; number: number; by: string; /** The day it happened, by the company's clock at that moment. */ on: string; reason: string; findings: Finding[] };
 export type Frozen = { doc: Doc; plan: Plan; people: Record<string, string> };
 export type NightLine = { id: string; kind: "in" | "out" | "absent" | "move" | "note"; shift: string | null; post: string | null; text: string; by: string; struck: string | null; at: string };
 export type EventView = {

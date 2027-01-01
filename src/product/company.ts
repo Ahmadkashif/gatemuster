@@ -2,6 +2,7 @@ import { db } from "../server/db.ts";
 import { Oops } from "../server/errors.ts";
 import { assertRoom } from "../server/plans.ts";
 import type { Workspace } from "../server/workspace.ts";
+import { keepDays } from "../server/zone.ts";
 import { type Figures, FIGURES, type Rates } from "../engine/index.ts";
 import type { Guard } from "./view.ts";
 
@@ -15,8 +16,11 @@ export function readCompany(ws: Pick<Ws, "data">): Company & { made: boolean } {
 }
 export function saveCompany(ws: Ws, c: Company, quiet = false) {
   const [r] = ws.data.list<Row>("company"), old = readCompany(ws), row = { tz: c.tz, phone: c.phone, rates: c.rates && JSON.stringify(c.rates), figures: JSON.stringify(c.figures) };
-  if (r) ws.data.update("company", String(r.id), row); else ws.data.insert("company", row);
-  if (!quiet) ws.record("company.changed", null, old, c);
+  db().transaction(() => {
+    keepDays(ws, c.tz);
+    if (r) ws.data.update("company", String(r.id), row); else ws.data.insert("company", row);
+    if (!quiet) ws.record("company.changed", null, old, c);
+  })();
 }
 
 export const toGuard = (r: Row): Guard => ({ id: String(r.id), name: String(r.name), phone: String(r.phone), email: String(r.email), lead: !!r.lead, trained: !!r.trained, licenseEnds: r.license_ends as string | null, answers: JSON.parse(String(r.answers)) });

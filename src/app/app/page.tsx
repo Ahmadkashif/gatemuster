@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EventTools } from "@/client/event-tools";
 import { readCompany, readGuards } from "@/product/company";
 import { type EventLine, listEvents } from "@/product/events";
+import { askOwner, canDelete } from "@/product/finished";
 import { clockAt, dateShort, hours, plural } from "@/product/view";
 import { pageWorkspace } from "@/server/page";
 
@@ -30,7 +31,7 @@ export default async function Page() {
     <li key={e.id} className="event"><time dateTime={e.date}><b>{Number(e.date.slice(8))}</b>{dateShort(e.date).replace(/ \d+$/, "").replace(",", "")}</time>
       <div className="event-name"><Link href={`/app/events/${e.id}`}>{e.name}</Link><small>{e.crowd.toLocaleString("en-US")} people{e.client && `, for ${e.client}`}</small></div>
       <div className="event-size"><b>{e.peak}</b> on duty<small>{hours(e.paid)} paid hours</small></div>
-      <Link className={`next next-${tone}`} href={`/app/events/${e.id}${to}`}>{what}<span className="sr"> for {e.name}</span></Link><EventTools id={e.id} name={e.name} /></li>); };
+      <Link className={`next next-${tone}`} href={`/app/events/${e.id}${to}`}>{what}<span className="sr"> for {e.name}</span></Link><EventTools id={e.id} name={e.name} ask={canDelete(ws, e) ? null : `This event had an approved plan. ${askOwner(ws, "remove it")}`} /></li>); };
   return (
     <>
       <div className="row"><h1>Events</h1><Link className="button" href="/app/events/new">Plan an event</Link></div>

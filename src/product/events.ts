@@ -5,8 +5,10 @@ import { getFile } from "../server/files.ts";
 import { assertRoom } from "../server/plans.ts";
 import { makeShare } from "../server/share.ts";
 import type { Workspace } from "../server/workspace.ts";
+import { today } from "../server/zone.ts";
 import { type Edit, type Plan, type Venue, VENUES } from "../engine/index.ts";
 import { readCompany, readGuards, saveCompany, toGuard } from "./company.ts";
+import { assertCanDelete } from "./finished.ts";
 import { carry, fill, messageFor, warnings } from "./roster.ts";
 import { absolute, addDays, answerKey, type Approval, type Busy, type Change, clockAt, dateText, type Doc, type EventView, findingsOf, type Frozen, type Guard, type NightLine, planOf, planPart, postName, rosterPart, shiftsOf, span } from "./shapes.ts";
 import type { NewEvent, NightShape } from "./shapes.ts";
@@ -14,12 +16,13 @@ import type { z } from "zod";
 
 type Ws = Workspace;
 type Data = Pick<Ws, "data">;
-export type EventRow = { id: string; name: string; date: string; status: string; version: number; doc: string; created_at: string };
+export type EventRow = { id: string; name: string; date: string; status: string; version: number; doc: string; finished_at: string | null; created_at: string };
 type StepRow = { id: string; version: number; label: string; by_name: string; doc: string | null; undone: number; created_at: string };
-export type ApprovalRow = { id: string; event_id: string; kind: "plan" | "roster"; number: number; by_name: string; reason: string; findings: string; state: string; created_at: string };
+export type ApprovalRow = { id: string; event_id: string; kind: "plan" | "roster"; number: number; by_name: string; reason: string; findings: string; state: string; day: string | null; created_at: string };
 type NightRow = { id: string; kind: NightLine["kind"]; shift: string | null; post: string | null; text: string; by_name: string; struck: string | null; created_at: string };
 
-export const toApproval = (a: ApprovalRow): Approval => ({ id: a.id, kind: a.kind, number: a.number, by: a.by_name, at: a.created_at, reason: a.reason, findings: JSON.parse(a.findings) });
+/** An approval from before we saved the day shows the day in the company's zone. */
+export const toApproval = (ws: Data, a: ApprovalRow): Approval => ({ id: a.id, kind: a.kind, number: a.number, by: a.by_name, on: a.day ?? clockAt(readCompany(ws).tz, new Date(a.created_at)).date, reason: a.reason, findings: JSON.parse(a.findings) });
 export const lastApproval = (ws: Data, event_id: string, kind: "plan" | "roster") => ws.data.list<ApprovalRow>("approval", { where: { event_id, kind }, order: "number", desc: true, limit: 1 })[0];
 const WHAT = "That event";
 
@@ -37,16 +40,16 @@ export function readEvent(ws: Data, id: string): EventView {
   const steps = ws.data.list<StepRow>("event_step", { where: { event_id: id }, order: "version", desc: true, limit: 60 });
   return {
     id, version: row.version, doc,
-    approved: plan ? toApproval(plan) : null, same: !!plan && planPart((JSON.parse(plan.state) as Frozen).doc) === planPart(doc),
-    sent: sent ? toApproval(sent) : null, sentSame: !!sent && rosterPart((JSON.parse(sent.state) as Frozen).doc) === rosterPart(doc),
+    approved: plan ? toApproval(ws, plan) : null, same: !!plan && planPart((JSON.parse(plan.state) as Frozen).doc) === planPart(doc),
+    sent: sent ? toApproval(ws, sent) : null, sentSame: !!sent && rosterPart((JSON.parse(sent.state) as Frozen).doc) === rosterPart(doc),
     undo: steps.find((s) => !s.undone && s.doc)?.label ?? null, steps: steps.map((s) => ({ label: s.label, by: s.by_name, at: s.created_at, undone: !!s.undone })),
   };
 }
-export type EventLine = { id: string; name: string; date: string; client: string; status: Doc["status"]; crowd: number; peak: number; paid: number; open: number; bad: number; approved: boolean; same: boolean; sent: boolean };
+export type EventLine = { id: string; name: string; date: string; client: string; status: Doc["status"]; crowd: number; peak: number; paid: number; open: number; bad: number; approved: boolean; same: boolean; sent: boolean; finished_at: string | null };
 export function listEvents(ws: Data): EventLine[] {
   return ws.data.list<EventRow>("event", { order: "date" }).map((r) => {
     const v = readEvent(ws, r.id), p = planFor(v.doc);
-    return { id: r.id, name: r.name, date: r.date, client: v.doc.client, status: v.doc.status, crowd: v.doc.facts.crowd, peak: p.peak, paid: p.paid, open: p.shifts.filter((s) => !v.doc.roster[s.id]).length, bad: findingsOf(v.doc, p).length, approved: !!v.approved, same: v.same, sent: v.sentSame };
+    return { id: r.id, name: r.name, date: r.date, client: v.doc.client, status: v.doc.status, crowd: v.doc.facts.crowd, peak: p.peak, paid: p.paid, open: p.shifts.filter((s) => !v.doc.roster[s.id]).length, bad: findingsOf(v.doc, p).length, approved: !!v.approved, same: v.same, sent: v.sentSame, finished_at: r.finished_at };
   });
 }
 /** Hours that people already work at other events on the days around this one. */
@@ -75,7 +78,12 @@ export function copyEvent(ws: Ws, id: string, date: string): EventView {
   ws.record("event.copied", next.name);
   return readEvent(ws, row.id);
 }
-export function removeEvent(ws: Ws, id: string) { ws.record("event.removed", ws.data.remove<EventRow>("event", id, WHAT).name); }
+export function removeEvent(ws: Ws, id: string) {
+  const row = ws.data.get<EventRow>("event", id, WHAT);
+  assertCanDelete(ws, row, "This event had an approved plan.", "remove it");
+  ws.data.remove("event", row.id);
+  ws.record("event.removed", row.name);
+}
 
 function open(ws: Ws, id: string, base: number): EventView {
   const v = readEvent(ws, id);
@@ -164,7 +172,7 @@ export function approvePlan(ws: Ws, id: string, base: number, reason: string): E
     if (v.same) throw new Oops(409, "This plan is approved already.");
     if (found.length && !reason) throw new Oops(400, "This plan is below a rule or a planning figure. Write down why you approve it, or change it first.", "needs_reason");
     const number = (v.approved?.number ?? 0) + 1;
-    ws.data.insert("approval", { event_id: id, kind: "plan", number, by_name: ws.userName, reason: found.length ? reason : "", findings: found, state: { doc: v.doc, plan, people: {} } satisfies Frozen });
+    ws.data.insert("approval", { event_id: id, kind: "plan", number, day: today(ws), by_name: ws.userName, reason: found.length ? reason : "", findings: found, state: { doc: v.doc, plan, people: {} } satisfies Frozen });
     ws.record("plan.approved", `${v.doc.name}, plan ${number}`, undefined, found.length ? reason : undefined);
     return readEvent(ws, id);
   })();
@@ -180,7 +188,7 @@ export async function sendRoster(ws: Ws, id: string, base: number, reason: strin
     const found = warnings(d, plan, readGuards(ws), busyAround(ws, id, d.date)).map((w) => ({ kind: "figure" as const, text: w.text }));
     if (found.length && !reason) throw new Oops(400, "The roster still has a warning. Write down why you send it, or fix it first.", "needs_reason");
     const old = lastApproval(ws, id, "roster"), number = (old?.number ?? 0) + 1;
-    ws.data.insert("approval", { event_id: id, kind: "roster", number, by_name: ws.userName, reason: found.length ? reason : "", findings: found, state: { doc: d, plan, people: people(ws, d) } satisfies Frozen });
+    ws.data.insert("approval", { event_id: id, kind: "roster", number, day: today(ws), by_name: ws.userName, reason: found.length ? reason : "", findings: found, state: { doc: d, plan, people: people(ws, d) } satisfies Frozen });
     ws.record("roster.sent", `${d.name}, roster ${number}`, undefined, found.length ? reason : undefined);
     return { v, plan, before: old ? JSON.parse(old.state) as Frozen : null, number };
   })();
@@ -197,7 +205,7 @@ export async function sendRoster(ws: Ws, id: string, base: number, reason: strin
 /** What the crew works from on the day: the last roster that was sent. */
 export function nightOf(ws: Data, id: string): { sent: Approval; frozen: Frozen; lines: NightLine[] } | null {
   const a = lastApproval(ws, id, "roster");
-  return a ? { sent: toApproval(a), frozen: JSON.parse(a.state), lines: ws.data.list<NightRow>("night", { where: { event_id: id }, limit: 5000 }).map((r) => ({ id: r.id, kind: r.kind, shift: r.shift, post: r.post, text: r.text, by: r.by_name, struck: r.struck, at: r.created_at })) } : null;
+  return a ? { sent: toApproval(ws, a), frozen: JSON.parse(a.state), lines: ws.data.list<NightRow>("night", { where: { event_id: id }, limit: 5000 }).map((r) => ({ id: r.id, kind: r.kind, shift: r.shift, post: r.post, text: r.text, by: r.by_name, struck: r.struck, at: r.created_at })) } : null;
 }
 export function addNight(ws: Ws, id: string, given: z.infer<typeof NightShape>) {
   const row = ws.data.get<EventRow>("event", id, WHAT), night = nightOf(ws, id);
