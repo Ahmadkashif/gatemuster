@@ -56,6 +56,7 @@ code { font: 600 .95rem/1.4 Overpass, sans-serif; overflow-wrap: anywhere; }
 
 .site-head, .app-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 10px 24px; } [data-part="menu"] nav { display: flex; flex-wrap: wrap; gap: 2px 18px; } [data-part="menu"] nav a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; text-decoration: none; } [data-part="menu"] nav a:hover { text-decoration: underline; }
 .logo { display: inline-flex; min-height: 44px; align-items: center; }
+.lost { max-width: 640px; margin: 0 auto; padding: 40px 20px; display: grid; gap: 16px; }
 .door { min-height: 100vh; display: grid; } .door main { padding: 24px; display: grid; gap: 20px; align-content: start; width: min(100%, 520px); margin: 0 auto; } .door aside { background: var(--asphalt); display: grid; align-items: center; } .door aside .ground { border-radius: 0; } .door-foot { border-top: 1px solid var(--line); padding-top: 16px; }
 @media (min-width: 60rem) { .door { grid-template-columns: minmax(420px, 1fr) 1.4fr; } .door main { align-content: center; } } @media (max-width: 59.99rem) { .door aside { display: none; } }
 @media (max-width: 47.99rem) { .site-head, .app-head { padding: 6px 14px; } }

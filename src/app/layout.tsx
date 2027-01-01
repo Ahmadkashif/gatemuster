@@ -10,7 +10,6 @@ export const generateMetadata = (): Metadata => ({
   description: "For event security companies. Draw the site, set the crowd and the times, and get the guards at every post, the lines at the gates, the shifts, a bid and a roster.",
   openGraph: { siteName: product.name, type: "website", images: [{ url: "/share.png", width: 1200, height: 630, alt: "A school sports field from above, with guards in yellow vests at the gates and people coming in" }] },
   twitter: { card: "summary_large_image" },
-  appleWebApp: { title: product.name },
   icons: { icon: "/icon.svg", apple: "/icon-192.png" },
 });
 /** The public address is known when the server runs, not when it is built. */

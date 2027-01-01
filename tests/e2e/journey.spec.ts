@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { checkPage, lastMail, linkIn, newEmail, openMenu, password, signIn, signUp } from "./helpers";
+import { checkPage, lastMail, linkIn, newEmail, openMenu, password, quietLink, signIn, signUp } from "./helpers";
 
 // Each run has its own address, so the sign-up limit does not stop the tests.
 let n = 0;
@@ -107,7 +107,7 @@ test.describe("one event from the call to the log", () => {
     await go(page, "Guards");
     await page.getByRole("button", { name: new RegExp(`^${name}`) }).click();
     const mail = await dialog(page).getByLabel("Email").inputValue(), link = linkIn(lastMail(mail)), other = await stranger(browser);
-    await other.page.goto(link);
+    await other.page.goto(link); await quietLink(other.page.request, link);
     await expect(other.page.getByRole("heading", { name })).toBeVisible(); await expect(other.page.getByText("Elm Street fair")).toBeVisible();
     await checkPage(other.page);
     await other.page.getByRole("button", { name: "I can't come" }).click();
