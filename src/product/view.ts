@@ -21,6 +21,7 @@ export type EventView = {
   approved: Approval | null; same: boolean;
   sent: Approval | null; sentSame: boolean;
   undo: string | null; steps: { label: string; by: string; at: string; undone: boolean }[];
+  /** The company's time zone. */ tz: string;
 };
 /** Someone's hours at another event, in slots counted from the first day of 1970. */
 export type Busy = { guard: string; event: string; from: number; to: number };

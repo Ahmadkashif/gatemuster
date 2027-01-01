@@ -42,7 +42,7 @@ export function readEvent(ws: Data, id: string): EventView {
     id, version: row.version, doc,
     approved: plan ? toApproval(ws, plan) : null, same: !!plan && planPart((JSON.parse(plan.state) as Frozen).doc) === planPart(doc),
     sent: sent ? toApproval(ws, sent) : null, sentSame: !!sent && rosterPart((JSON.parse(sent.state) as Frozen).doc) === rosterPart(doc),
-    undo: steps.find((s) => !s.undone && s.doc)?.label ?? null, steps: steps.map((s) => ({ label: s.label, by: s.by_name, at: s.created_at, undone: !!s.undone })),
+    undo: steps.find((s) => !s.undone && s.doc)?.label ?? null, steps: steps.map((s) => ({ label: s.label, by: s.by_name, at: s.created_at, undone: !!s.undone })), tz: readCompany(ws).tz,
   };
 }
 export type EventLine = { id: string; name: string; date: string; client: string; status: Doc["status"]; crowd: number; peak: number; paid: number; open: number; bad: number; approved: boolean; same: boolean; sent: boolean; finished_at: string | null };

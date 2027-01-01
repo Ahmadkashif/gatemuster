@@ -164,6 +164,22 @@ test.describe("one event from the call to the log", () => {
   });
 });
 
+test.describe("a browser in another time zone", () => {
+  test.use({ timezoneId: "Asia/Tokyo" });
+  test("the changes to an event show the company's time", async ({ page }) => {
+    await signUp(page, "Owner", "Zone Guards"); await newEvent(page, "Night market", 900);
+    expect(await page.evaluate(async () => {
+      const { company } = await (await fetch("/api/company")).json();
+      return (await fetch("/api/company", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...company, tz: "America/Denver" }) })).status;
+    })).toBe(200);
+    await page.reload(); await page.getByLabel("This job is").selectOption("won"); await expect(page.getByRole("button", { name: /^Undo/ })).toBeEnabled();
+    await page.getByRole("button", { name: "Changes", exact: true }).click();
+    const { view } = await page.evaluate((id) => fetch(`/api/events/${id}`).then((r) => r.json()), page.url().split("/").pop()!);
+    const there = new Date(view.steps[0].at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Denver" });
+    await expect(dialog(page).locator(".log li").first().locator("small")).toHaveText(`Owner, ${there}`);
+  });
+});
+
 test("invite a colleague, reset the password, export and delete", async ({ page, browser }) => {
   const email = await signUp(page), guest = newEmail("guest");
   await newEvent(page, "Town parade", 1500, null);

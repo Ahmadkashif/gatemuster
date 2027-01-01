@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { dateText, type Status } from "@/product/view";
+import { dateText, stamp, type Status } from "@/product/view";
 import { type Desk, Sheet, Text } from "./bits";
 
 const STATUS: Record<Status, string> = { bid: "A bid", won: "Won", lost: "Lost" };
@@ -23,7 +23,7 @@ export function EventHead({ desk }: { desk: Desk }) {
       <nav className="tabs" aria-label="This event">{tabs.map(([to, name]) => <Link key={to} href={root + to} aria-current={path === root + to ? "page" : undefined}>{name}</Link>)}</nav>
       <p role="alert" className="error bar">{error}{error && <button type="button" className="quiet" onClick={() => say("")}>Close</button>}</p>
       {edit && <Details desk={desk} close={() => setEdit(false)} />}
-      {log && <Sheet title="Changes to this event" close={() => setLog(false)}>{v.steps.length ? <ol className="log">{v.steps.map((s) => <li key={s.at + s.label} className={s.undone ? "undone" : undefined}><strong>{s.label}</strong><small>{s.by}, {new Date(s.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" })}{s.undone && ". Undone"}</small></li>)}</ol> : <p>Nothing has been changed since this event was added.</p>}</Sheet>}
+      {log && <Sheet title="Changes to this event" close={() => setLog(false)}>{v.steps.length ? <ol className="log">{v.steps.map((s) => <li key={s.at + s.label} className={s.undone ? "undone" : undefined}><strong>{s.label}</strong><small>{s.by}, {stamp(s.at, v.tz)}{s.undone && ". Undone"}</small></li>)}</ol> : <p>Nothing has been changed since this event was added.</p>}</Sheet>}
     </>
   );
 }
