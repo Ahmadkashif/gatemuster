@@ -27,13 +27,15 @@ The criteria are in `docs/PRODUCT.md`. "Journey" is `tests/e2e/journey.spec.ts`,
 
 All run on 2026-12-31 from a clean copy without `node_modules`, except Lighthouse and the walk.
 
-- `npm test`: 13 engine tests and 88 unit and API tests pass (January 1, 2027).
-- `npm run test:e2e`: 14 of 14 pass (7 journeys at two sizes, axe WCAG 2.1 AA, no page wider than the screen).
+- `npm test`: 13 engine tests and 100 unit and API tests pass (January 2, 2027).
+- `npm run test:e2e`: 16 of 16 pass (January 2, 2027; 8 journeys at two sizes, axe WCAG 2.1 AA, no page wider than the screen).
 - `npm run typecheck` and `npm run build` pass. `npm audit` finds 0 known vulnerabilities.
 - `docker compose up`: builds, becomes healthy, opens the home page and the sample, and makes the crew sheet as a PDF.
 - Lighthouse on the production build, for home, pricing and method: 99 or 100 for performance and 100 for accessibility, on a phone and a laptop.
 - Home page weight: about 225 KB before pictures, 371 KB with those a phone loads.
-- Walked as a new Colorado Springs firm on a phone: sign-up, plan, drawing, bid, a pasted guard list, roster, approve, won, send, and a larger crowd afterwards. Faults found and fixed: the price table was wider than a phone, the pasted list was cut off, a post for the rule did not say when it was changed by hand, gate names lay over each other, and license dates were not in US form.
+- Walked as a new Colorado Springs firm on a phone: sign-up, plan, drawing, bid, a pasted guard list, roster, approve, won, send, and a larger crowd afterwards. Faults found and fixed: the price table was wider than a phone, the pasted list was cut off, a post for the rule did not say when it was changed by hand, and license dates were not in US form.
+- Names on the map (January 2, 2027): an earlier version of this page called overlapping gate names fixed. In "Street fair" at 375 px two names still overlapped and a third was cut off. Now a name that would be cut off or lie on another moves to a free place. Checked in all three example sites at 375 px: `tests/unit/labels.test.ts` and the journey "every gate name on the map can be read on a phone".
+- The client's PDF (January 2, 2027): a post set to 0 has no row, and a changed post names the company and not "you": `tests/unit/sheet.test.ts`, `tests/api/events.test.ts`.
 
 ## Known limits
 

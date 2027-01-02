@@ -1,9 +1,8 @@
 import type { Door, Venue } from "@/engine/types";
+import { halves, LINE, type Name, placeNames } from "@/product/labels";
 import type { Scene } from "@/product/view";
 
 const halton = (i: number, b: number) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
-/** A long name on two lines, cut at the space nearest to the middle. */
-const halves = (t: string) => { const at = [...t.matchAll(/ /g)].map((m) => m.index).sort((a, b) => Math.abs(a - t.length / 2) - Math.abs(b - t.length / 2))[0]; return [`${t.slice(0, at)} `, t.slice(at + 1)]; };
 const r1 = (n: number) => Math.round(n * 10) / 10;
 /** Which way is out at a gate: across the edge of the area it stands on, else away from the middle of the site. */
 function outward(v: Venue, d: Door): [number, number] {
@@ -31,9 +30,9 @@ export function Ground({ venue: v, scene, label, pick, chosen, mine, names = tru
   /** Shows one person's own post in place of everybody's. */ mine?: string | null; names?: boolean; picture?: string | null;
 }) {
   const u = Math.max(v.w, v.h * 1.3) / 100, pad = 9 * u, s = 3.1 * u;
-  const floors = v.areas.filter((a) => a.kind === "floor" || a.kind === "seats"), size = floors.reduce((n, a) => n + a.w * a.h, 0) || 1;
+  const floors = v.areas.filter((a) => a.kind === "floor" || a.kind === "seats"), ground = floors.reduce((n, a) => n + a.w * a.h, 0) || 1;
   const dots: string[] = [];
-  if (scene) for (const [j, a] of floors.entries()) { const n = Math.round((scene.inside / scene.dot) * ((a.w * a.h) / size)); for (let i = 1; i <= n; i++) dots.push(`M${r1(a.x + u + halton(i + j * 7, 2) * (a.w - 2 * u))} ${r1(a.y + u + halton(i + j * 7, 3) * (a.h - 2 * u))}h0`); }
+  if (scene) for (const [j, a] of floors.entries()) { const n = Math.round((scene.inside / scene.dot) * ((a.w * a.h) / ground)); for (let i = 1; i <= n; i++) dots.push(`M${r1(a.x + u + halton(i + j * 7, 2) * (a.w - 2 * u))} ${r1(a.y + u + halton(i + j * 7, 3) * (a.h - 2 * u))}h0`); }
   const two = (a: { name: string; w: number }) => a.name.includes(" ") && a.name.length * 1.32 * u > a.w;
   const vests: { x: number; y: number; at: string }[] = [], more: { x: number; y: number; n: number }[] = [];
   const lines: string[] = [];
@@ -45,6 +44,11 @@ export function Ground({ venue: v, scene, label, pick, chosen, mine, names = tru
   }
   for (const a of v.areas) { const n = scene?.at[a.id] ?? 0, most = Math.max(1, Math.floor((a.w * a.h) / (s * s * 1.7))), show = Math.min(n, most); const top = names && a.h > 9 * u ? (two(a) ? 6.5 : 4) * u : 0; for (const [x, y] of grid(show, a.x + u, a.y + top, a.w - 2 * u, a.h - top)) vests.push({ x, y, at: a.id }); if (n > show) more.push({ x: a.x + a.w, y: a.y + a.h, n }); }
   const me = mine ? [...v.areas.map((a) => ({ id: a.id, x: a.x + a.w / 2, y: a.y + a.h / 2 })), ...v.doors].find((p) => p.id === mine) : null;
+  // A narrow drawing has larger letters (style.css), so a name can need another place there. Then it is drawn twice and the style shows one.
+  const size = { wide: 2.35 * u, slim: 3.7 * u }, way = (d: Door) => outward(v, d);
+  const wide = names ? placeNames(v, way, u, pad, size.wide, v.areas.filter((a) => a.w > 9 * u)) : [], slim = names ? placeNames(v, way, u, pad, size.slim) : [];
+  const same = (a: Name, b: Name) => a.x === b.x && a.y === b.y && a.anchor === b.anchor && a.lines.length === b.lines.length;
+  const titles = wide.flatMap((n, i) => (same(n, slim[i]) ? [{ n, at: "" }] : [{ n, at: " g-wide" }, { n: slim[i], at: " g-slim" }]));
   const press = (id: string) => (pick ? { onClick: () => pick(id), style: { cursor: "pointer" } } : {});
   return (
     <svg viewBox={`${-pad} ${-pad} ${v.w + 2 * pad} ${v.h + 2 * pad}`} className="ground" {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })} style={{ ["--u" as string]: `${r1(u)}px` }}>
@@ -65,7 +69,7 @@ export function Ground({ venue: v, scene, label, pick, chosen, mine, names = tru
       {more.map((m) => <text key={m.x} x={m.x - u} y={m.y - u} textAnchor="end" className="g-count">{m.n}</text>)}
       {me && <g><circle cx={me.x} cy={me.y} r={5 * u} className="g-me" /><Vest x={me.x} y={me.y} s={5 * u} on /></g>}
       {names && v.areas.filter((a) => a.w > 9 * u).map((a) => <text key={a.id} x={a.x + u} y={a.y + (a.h > 9 * u ? 3 * u : -1.7 * u)} className="g-name">{two(a) && a.h > 9 * u ? halves(a.name).map((t, i) => <tspan key={i} x={a.x + u} dy={i * 2.6 * u}>{t}</tspan>) : a.name}</text>)}
-      {names && v.doors.map((d) => { const [ox, oy] = outward(v, d), side = ox > 0 ? "end" : ox < 0 ? "start" : "middle"; return <text key={d.id} x={ox ? d.x - ox * 0 + (ox > 0 ? pad - u : -pad + u) : d.x - (d.kind === "gate" ? 8.5 : 5.5) * u} y={ox ? d.y - 8.5 * u : d.y + (oy > 0 ? 3.6 : -1.8) * u} textAnchor={ox ? side : "end"} className="g-name g-door-name">{d.name}</text>; })}
+      {titles.map(({ n, at }) => <text key={at + n.id} x={r1(n.x)} y={r1(n.y)} textAnchor={n.anchor} className={`g-name g-door-name${at}`}>{n.lines.length > 1 ? n.lines.map((t, i) => <tspan key={i} x={r1(n.x)} dy={i ? `${LINE}em` : 0}>{t}</tspan>) : n.lines[0]}</text>)}
     </svg>
   );
 }
