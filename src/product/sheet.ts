@@ -23,6 +23,12 @@ export function needText(p: Plan, need: number[]): string {
   const top = Math.max(...all.map((n) => n.count)), high = all.filter((n) => n.count === top), first = all[0], end = all.at(-1)!;
   return [first.count < top && `${first.count} from ${clock(first.from)}`, `Up to ${top} between ${clock(high[0].from)} and ${clock(high.at(-1)!.to)}`, end.count < top && `${end.count} until ${clock(end.to)}`].filter(Boolean).join("\n");
 }
+/** The posts as the client reads them. "You" is the company, so its name stands there. A post that the company took out has no hours and no row, like one that was never planned. A rule keeps its row. */
+export function clientRows({ plan, company }: Pick<Paper, "plan" | "company">): string[][] {
+  const who = company.replace(/\.$/, "");
+  return plan.posts.filter((p) => p.need.some(Boolean) || p.why.some((w) => w.kind === "rule")).map((p) => [p.name, needText(plan, p.need) || "Nobody",
+    p.why.map((w) => (w.kind === "rule" ? `Rule. ${w.text}` : w.kind === "yours" ? w.text.replace(/ by you\.$/, () => ` by ${who}.`) : w.text)).join("\n")]);
+}
 export const postsCsv = ({ doc, plan }: Paper) => BOM + csv(["Event", "Date", "Post", "Role", "People", "From", "To", "Reason", "Kind of reason", "Orders"], plan.posts.flatMap((x) => needLines(plan, x.need).map((n) => ({
   Event: doc.name, Date: doc.date, Post: x.name, Role: ROLE[x.role], People: n.count, From: clock(n.from), To: clock(n.to), Reason: x.why.map((w) => w.text).join(" "), "Kind of reason": [...new Set(x.why.map((w) => ({ rule: "Rule", figure: "Planning figure", yours: "Your change" })[w.kind]))].join(", "), Orders: doc.orders[x.id] ?? "" }))));
 export const rosterCsv = ({ doc, plan, people }: Paper) => BOM + csv(["Event", "Date", "Shift", "Role", "Name", "From", "To", "Paid hours", "Posts"], plan.shifts.map((s, i) => ({
@@ -97,10 +103,10 @@ export function proposalPdf(x: Paper): Promise<Uint8Array<ArrayBuffer>> {
     table(d, [{ w: 4, t: "" }, { w: 1.4, t: "People", right: true }, { w: 1.4, t: "Hours", right: true }, { w: 1.6, t: "Rate", right: true }, { w: 2, t: "Amount", right: true }], [
       ...b.lines.map((l) => [l.role === "lead" ? "Supervisors" : "Guards", String(l.people), l.hours.toLocaleString("en-US"), money(l.rate), money(l.cents)]), ...b.extras.map((e) => [e.name, "", "", "", money(e.cents)]), ["Total", "", "", "", money(b.price)]], 10.5);
     head(d, "Every post, with its hours and its reason");
-    table(d, [{ w: 2.2, t: "Post" }, { w: 2.6, t: "People and hours" }, { w: 4.6, t: "Why" }], plan.posts.map((p) => [p.name, needText(plan, p.need), p.why.map((w) => (w.kind === "rule" ? `Rule. ${w.text}` : w.text)).join("\n")]), 9);
+    table(d, [{ w: 2.2, t: "Post" }, { w: 2.6, t: "People and hours" }, { w: 4.6, t: "Why" }], clientRows(x), 9);
     head(d, "Rules and planning figures");
     if (rule) { d.text(`${rule.place.name}. Source: ${rule.place.body}, ${rule.place.source}, read on ${rule.place.read}: ${rule.place.url}`).moveDown(0.3); for (const s of rule.place.says) d.text(s).moveDown(0.2);
-      if (rule.trained) d.text(`For this event: ${rule.trained} trained crowd managers on duty from the doors to the end.`); if (rule.guards) d.text(`For this event: at least ${rule.guards} guards.`); if (!rule.trained && !rule.guards) d.text("For this event the text above asks for no set number."); d.moveDown(0.3).text(rule.place.ask); }
+      if (rule.trained) d.text(`For this event the rule asks for ${rule.trained} trained crowd managers on duty from the doors to the end.`); if (rule.guards) d.text(`For this event the rule asks for at least ${rule.guards} guards.`); if (!rule.trained && !rule.guards) d.text("For this event the text above asks for no set number."); d.moveDown(0.3).text(rule.place.ask); }
     else d.text("We have not looked up the rules of this place. Please confirm with the fire official what they ask for.");
     d.moveDown(0.4).text("Reasons that are not marked as a rule are planning figures. The fire or police official may ask for more. This is a staffing plan for the numbers above. If the crowd, the times or the site change, the plan has to change too.");
     if (x.approved) d.moveDown(0.6).font("b").text(`Plan ${x.approved.number}, approved by ${x.approved.by} on ${dateText(x.approved.on)}.`);

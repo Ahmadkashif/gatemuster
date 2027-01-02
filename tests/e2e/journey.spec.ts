@@ -254,3 +254,18 @@ test("every page is accessible and fits the screen", async ({ page }) => {
   await signUp(page);
   for (const path of ["/app/company", "/app/venues", "/app/guards", "/app/events/new", "/app/history", "/app/settings", "/app/account"]) { await page.goto(path); await checkPage(page); }
 });
+
+test("every gate name on the map can be read on a phone, for each example site", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 }); await signUp(page);
+  for (const shape of ["Street fair", "School sports field", "Hall"]) {
+    await page.goto("/app/events/new"); await page.getByText(shape, { exact: true }).click();
+    await page.getByLabel("Event", { exact: true }).fill(shape); await page.getByLabel("Date", { exact: true }).fill(TODAY); await page.getByRole("button", { name: "Make the plan" }).click(); await page.waitForURL(/\/app\/events\/(?!new)[^/]+$/);
+    const found = await page.evaluate(async () => {
+      await document.fonts.ready; const svg = document.querySelector(".map-box .ground")!, edge = svg.getBoundingClientRect();
+      const names = [...svg.querySelectorAll(".g-door-name")].filter((t) => getComputedStyle(t).display !== "none").map((t) => ({ text: t.textContent!, box: t.getBoundingClientRect() })), faults: string[] = [];
+      names.forEach((a, i) => { if (a.box.left < edge.left || a.box.right > edge.right || a.box.top < edge.top || a.box.bottom > edge.bottom) faults.push(`${a.text} is cut off`); for (const b of names.slice(0, i)) if (a.box.left < b.box.right && b.box.left < a.box.right && a.box.top < b.box.bottom && b.box.top < a.box.bottom) faults.push(`${a.text} lies on ${b.text}`); });
+      return { names: names.length, faults };
+    });
+    expect(found, shape).toEqual({ names: shape === "Street fair" ? 5 : 3, faults: [] });
+  }
+});

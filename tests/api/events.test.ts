@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import PDFDocument from "pdfkit";
+import { expect, test, vi } from "vitest";
 import { FIGURES, plan, VENUES } from "@/engine";
 import { guardShifts, listEvents } from "@/product/events";
 import { trainedOnDuty, warnings } from "@/product/roster";
@@ -147,4 +148,14 @@ test("the sample is complete: events in every state, a night record, and files",
 test("the plan is the same on the server and in the browser", async () => {
   const p = await signUp(), v = await newEvent(p);
   expect(planOf(v.doc)).toEqual(plan(v.doc.venue, v.doc.facts, v.doc.figures, v.doc.edits));
+});
+
+test("the client's PDF leaves out a parking lot that nobody watches, and says nothing to \"you\"", async () => {
+  const p = await signUp(); let v: EventView = await newEvent(p, { from: { shape: "street" } });
+  v = await change(p, v, { do: "rates", rates });
+  const plan = planOf(v.doc), printed = async (more = "") => { const text = vi.spyOn(PDFDocument.prototype, "text"); expect((await p.get(`/api/events/${v.id}/file?as=proposal${more}`)).status).toBe(200); const all = text.mock.calls.map((c) => String(c[0])); text.mockRestore(); return all; };
+  expect(await printed()).toContain("2 for each parking area.");
+  v = await change(p, v, { do: "edit", edit: { post: "parking:lot", from: plan.from, to: plan.to, count: 0 } });
+  v = (await p.ok("POST", `/api/events/${v.id}`, { base: v.version, ask: "approve", reason: "Church volunteers run the parking lot." })).view;
+  for (const more of ["", `&approval=${v.approved!.id}`]) { const all = await printed(more); expect(all.join("\n")).not.toMatch(/for each parking area|by you\b|volunteers/); }
 });
